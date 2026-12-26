@@ -277,6 +277,8 @@ function saveText(show=true){
 }
 let saveTimer;
 let saveInProgress=Promise.resolve();
+// Prevent pagehide/visibility autosave from recreating data during an intentional clear.
+let clearingAudit=false;
 function queueSave(){
  // Save text synchronously on every edit; do not rely only on a delayed timer.
  saveText(false);
@@ -301,11 +303,13 @@ async function saveAll(show=true){
 // Best-effort final save when the tab is hidden or closed. localStorage is synchronous;
 // IndexedDB is also started here, though browsers may suspend background work quickly.
 document.addEventListener('visibilitychange',()=>{
+ if(clearingAudit)return;
  if(document.visibilityState==='hidden'){
   clearTimeout(saveTimer);saveText(false);saveAll(false);
  }
 });
 window.addEventListener('pagehide',()=>{
+ if(clearingAudit)return;
  clearTimeout(saveTimer);saveText(false);saveAll(false);
 });
 function renderResponseSummary(){
@@ -455,21 +459,28 @@ document.getElementById('pdfBtn').addEventListener('click',async()=>{
 document.getElementById('sectionPdfBtn').addEventListener('click',async()=>{if(!validateDates(true))return;const names=[...document.querySelectorAll('.section[data-section]')].map(s=>s.dataset.section);const pick=prompt('Enter exact section name to print:\n'+names.join('\n'));if(!pick)return;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('print-hide',s.dataset.section!==pick));window.print();setTimeout(()=>document.querySelectorAll('.section').forEach(s=>s.classList.remove('print-hide')),500)});
 
 document.getElementById('clearBtn').addEventListener('click',async()=>{
+ if(clearingAudit)return;
  if(!confirm('Clear ALL entries, audit details, remarks, dynamic rows and uploaded evidence for this factory audit on this device? Other factory audits will not be affected. This cannot be undone unless you have a backup.'))return;
- // Cancel any delayed autosave and let already-started writes finish before deleting.
+ // Lock out every autosave path BEFORE waiting or deleting. pagehide fires on reload,
+ // and without this guard it used to write the just-cleared form straight back again.
+ clearingAudit=true;
  clearTimeout(saveTimer);
  try{await saveInProgress}catch(e){}
- // Remove BOTH the per-audit fast-restore snapshot and the legacy single-audit key.
- // The old code removed only storageKey, so loadAudit() recovered stale formStorageKey().
+ // Remove the active factory snapshots from both localStorage and IndexedDB.
  try{localStorage.removeItem(formStorageKey(activeAuditId));}catch(e){}
  try{localStorage.removeItem(storageKey);}catch(e){}
  try{await dbClear(activeAuditId)}catch(e){
+  clearingAudit=false;
   document.getElementById('saveStatus').textContent='Could not clear this audit from browser storage: '+(e.message||e);
   return;
  }
+ // Older single-audit builds stored a second IndexedDB record under the key "current".
+ // The migration routine can otherwise restore that record after clearing audit_default.
+ if(activeAuditId==='audit_default'){
+  try{await dbClear('current')}catch(e){}
+ }
  evidenceData={};Object.keys(captureDrafts).forEach(k=>delete captureDrafts[k]);
- // Reload the blank checklist so dynamic rows, final remarks, selects and all other
- // generated controls return to their original empty state as well.
+ // Reload with autosave suppressed; restore() will now find no saved form or evidence.
  location.reload();
 });
 

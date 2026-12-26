@@ -58,3 +58,10 @@ LATEST UPDATE – CLEAR ENTRIES FIX (v4)
 - The reset also clears generated/dynamic rows, final remarks, dropdowns, and captured evidence by rebuilding the blank page.
 - Other factory audits in the Factory Audit Manager are not deleted.
 - Service worker cache updated to v4 so the browser can fetch the corrected app.
+
+
+LATEST UPDATE – CLEAR ALL ENTRIES FIX (v5)
+- Clear operation now suppresses visibility/pagehide autosave while clearing.
+- Removes the active audit localStorage snapshots and IndexedDB record.
+- Removes the legacy IndexedDB "current" record when clearing the default audit, preventing migration from restoring old entries.
+- Service worker cache version updated to v5.
