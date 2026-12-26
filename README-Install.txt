@@ -65,3 +65,8 @@ LATEST UPDATE – CLEAR ALL ENTRIES FIX (v5)
 - Removes the active audit localStorage snapshots and IndexedDB record.
 - Removes the legacy IndexedDB "current" record when clearing the default audit, preventing migration from restoring old entries.
 - Service worker cache version updated to v5.
+
+LATEST UPDATE – CLEAR ALL ENTRIES (VERSION 6)
+- Clear All now resets every editable input, select and textarea across the entire checklist, including question-specific details, dynamic/repeating rows, monthly tables, final remarks and evidence controls.
+- It clears the active factory audit's localStorage and IndexedDB snapshots and resets the visible form before reload.
+- The service worker cache is version 6 and now prefers the latest online GitHub Pages files, falling back to cached files only when offline.

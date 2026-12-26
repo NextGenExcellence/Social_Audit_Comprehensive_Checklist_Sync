@@ -480,7 +480,10 @@ document.getElementById('clearBtn').addEventListener('click',async()=>{
   try{await dbClear('current')}catch(e){}
  }
  evidenceData={};Object.keys(captureDrafts).forEach(k=>delete captureDrafts[k]);
- // Reload with autosave suppressed; restore() will now find no saved form or evidence.
+ // Reset the live DOM immediately as well as storage, so the user sees a blank form
+ // without depending on a browser hard refresh or a service-worker cache update.
+ clearVisibleForm();
+ // The next load starts from a genuinely blank form; no stale details remain in DOM.
  location.reload();
 });
 
@@ -756,12 +759,27 @@ function blankForm(){
  return {meta:{factory:'',auditStart:'',auditEnd:'',leadAuditor:'',teamAuditor:'',auditNotification:'',windowStart:'',windowEnd:'',scopeFrom:'',scopeTo:'',auditStandard:'',auditType:'',manDays:'',sampleSize:'',auditStatus:'Draft'},answers:{}};
 }
 function clearVisibleForm(){
- document.querySelectorAll('[data-meta]').forEach(x=>x.value='');
- document.querySelectorAll('input[data-answer]').forEach(x=>x.checked=false);
- document.querySelectorAll('[data-remark]').forEach(x=>x.value='');
+ // Reset every user-editable field, not only the audit header and Yes/No answers.
+ // Question detail fields, monthly tables, dynamic rows, final remarks and selects
+ // were previously left in the DOM and therefore survived a Clear All operation.
+ document.querySelectorAll('input, textarea, select').forEach(el=>{
+  if(el.type==='radio'||el.type==='checkbox') el.checked=false;
+  else if(el.type==='file') el.value='';
+  else if(el.tagName==='SELECT') el.selectedIndex=0;
+  else if(!['button','submit','reset'].includes(el.type)) el.value='';
+ });
+ document.querySelectorAll('[data-meta],[data-detail-field],[data-remark],[data-final-remark]').forEach(el=>{
+  if(el.type==='radio'||el.type==='checkbox')el.checked=false;
+  else if(el.tagName==='SELECT')el.selectedIndex=0;
+  else if(el.type==='file')el.value='';
+  else el.value='';
+ });
  evidenceData={};Object.keys(captureDrafts).forEach(k=>delete captureDrafts[k]);
- document.querySelectorAll('[data-evidence-list]').forEach(x=>x.replaceChildren());
- updateStats();updateAllEvidenceVisibility();
+ document.querySelectorAll('[data-evidence-list],[data-capture-preview]').forEach(x=>x.replaceChildren());
+ document.querySelectorAll('[data-capture-status]').forEach(x=>x.textContent='');
+ document.querySelectorAll('[data-finish-capture]').forEach(x=>x.style.display='none');
+ document.querySelectorAll('textarea').forEach(autoFitTextarea);
+ updateStats();updateAllEvidenceVisibility();fitAllTextareas();
 }
 async function loadAudit(id){
  activeAuditId=id;localStorage.setItem(activeAuditKey,id);
