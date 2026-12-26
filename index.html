@@ -455,10 +455,22 @@ document.getElementById('pdfBtn').addEventListener('click',async()=>{
 document.getElementById('sectionPdfBtn').addEventListener('click',async()=>{if(!validateDates(true))return;const names=[...document.querySelectorAll('.section[data-section]')].map(s=>s.dataset.section);const pick=prompt('Enter exact section name to print:\n'+names.join('\n'));if(!pick)return;document.querySelectorAll('.section').forEach(s=>s.classList.toggle('print-hide',s.dataset.section!==pick));window.print();setTimeout(()=>document.querySelectorAll('.section').forEach(s=>s.classList.remove('print-hide')),500)});
 
 document.getElementById('clearBtn').addEventListener('click',async()=>{
- if(confirm('Clear all checklist responses, remarks, audit details and uploaded evidence saved in this browser?')){
-  localStorage.removeItem(storageKey);try{await dbClear(activeAuditId)}catch(e){}
-  evidenceData={};Object.keys(captureDrafts).forEach(k=>delete captureDrafts[k]);document.querySelectorAll('[data-meta]').forEach(x=>x.value='');document.querySelectorAll('input[data-answer]').forEach(x=>x.checked=false);document.querySelectorAll('[data-remark]').forEach(x=>x.value='');document.querySelectorAll('[data-evidence-list]').forEach(x=>x.replaceChildren());updateStats();document.getElementById('saveStatus').textContent='All entries and evidence cleared.';
+ if(!confirm('Clear ALL entries, audit details, remarks, dynamic rows and uploaded evidence for this factory audit on this device? Other factory audits will not be affected. This cannot be undone unless you have a backup.'))return;
+ // Cancel any delayed autosave and let already-started writes finish before deleting.
+ clearTimeout(saveTimer);
+ try{await saveInProgress}catch(e){}
+ // Remove BOTH the per-audit fast-restore snapshot and the legacy single-audit key.
+ // The old code removed only storageKey, so loadAudit() recovered stale formStorageKey().
+ try{localStorage.removeItem(formStorageKey(activeAuditId));}catch(e){}
+ try{localStorage.removeItem(storageKey);}catch(e){}
+ try{await dbClear(activeAuditId)}catch(e){
+  document.getElementById('saveStatus').textContent='Could not clear this audit from browser storage: '+(e.message||e);
+  return;
  }
+ evidenceData={};Object.keys(captureDrafts).forEach(k=>delete captureDrafts[k]);
+ // Reload the blank checklist so dynamic rows, final remarks, selects and all other
+ // generated controls return to their original empty state as well.
+ location.reload();
 });
 
 function formatBytes(bytes){

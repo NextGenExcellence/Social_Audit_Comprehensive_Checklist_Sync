@@ -50,3 +50,11 @@ LATEST UPDATE – REPEATING ROW SERIAL NUMBERS
 - Certification Details displays a serial number for each certification entry.
 
 After replacing the files in GitHub, refresh the application. The service worker cache version has been updated to help browsers load the new version.
+
+
+LATEST UPDATE – CLEAR ENTRIES FIX (v4)
+- Clear all entries now removes the active factory audit's per-audit localStorage snapshot and IndexedDB record before reloading the blank checklist.
+- This fixes the previous issue where the old per-audit snapshot was restored after clearing.
+- The reset also clears generated/dynamic rows, final remarks, dropdowns, and captured evidence by rebuilding the blank page.
+- Other factory audits in the Factory Audit Manager are not deleted.
+- Service worker cache updated to v4 so the browser can fetch the corrected app.
